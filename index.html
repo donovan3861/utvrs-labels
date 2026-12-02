@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3×2 Label Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: shop-floor tool — direct, fast, no fluff.
+   IDEA: a label printer on a workbench; the label is the hero object.
+   PICTURE: the live 3×2 label, large, on a dark bench with a cut-line shadow.
+   COLOUR and TYPE: charcoal bench, white label, racing red accent; Barlow Condensed for headings, Barlow for UI.
+   LAYOUT: products left, label center, template right; stacks label → template → products on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe8,#141518);--panel:light-dark(#ffffff,#1d1f23);--ink:light-dark(#17181b,#eceae6);--mute:light-dark(#5d6068,#9a9ca3);--line:light-dark(#d9d8d3,#2e3137);--bench:light-dark(#2a2c31,#0c0d0f);--red:#e2231a;--redink:#fff;--sel:light-dark(#fdecea,#3a1d1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;margin:0;line-height:1.05}
+h1{font-size:30px}h2{font-size:19px;margin-bottom:10px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px max(3vw,14px);background:var(--bench);color:#f1efe9}
+header p{margin:2px 0 0;color:#a9abb1;font-size:14px}
+.btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn.go{background:var(--red);border-color:var(--red);color:var(--redink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+#prodp{order:1}.stagew{order:2}#tpl{order:3}
+main{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr) minmax(0,300px);gap:16px;padding:16px max(3vw,14px);max-width:1500px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stage{background:var(--bench);border-radius:12px;padding:clamp(18px,3vw,40px);display:flex;flex-direction:column;align-items:center;gap:14px;color:#cfd0d4}
+.label{width:100%;max-width:620px;aspect-ratio:3/2;background:#fff;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}
+.label svg{display:block;width:100%;height:100%}
+.meta{font-size:14px;text-align:center}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.nav .btn{background:#2f3238;color:#eee;border-color:#3c4047}
+label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+input[type=text],input[type=number],select,textarea{width:100%;font:16px Barlow,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+textarea{min-height:96px;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+input[type=range]{width:100%;accent-color:var(--red)}
+.rv{float:right;color:var(--ink);font-weight:600}
+details{border-top:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.list{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:10px}
+.it{display:grid;grid-template-columns:24px minmax(0,1fr) 58px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.it:last-child{border-bottom:0}
+.it.on{background:var(--sel)}
+.it b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it input[type=number]{min-height:34px;padding:4px 6px;text-align:right}
+.it input[type=checkbox]{width:18px;height:18px;accent-color:var(--red)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.msg{min-height:20px;font-size:14px;color:#ffd2cf}
+.empty{padding:20px;text-align:center;color:var(--mute);font-size:14px}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)}
+.ci:last-child{border-bottom:0}.ci b{display:block;font-size:14px}.ci span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci .btn{min-height:34px;padding:0 10px;font-size:13px}.ci .btn.added{background:var(--sel)}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) minmax(0,300px)}.stagew{grid-column:1/-1;order:0}}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>3×2 Label Maker</h1><p>Search the UTV Race Shop catalog (or paste a list), set the template once, download a print-ready PDF (one 3″×2″ label per page).</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="openpdf">Open to print</button><button class="btn go" id="dl">Download PDF</button></div>
+</header>
+<main>
+  <section class="stagew">
+    <div class="stage">
+      <div class="label" id="lab"></div>
+      <div class="nav">
+        <button class="btn sm" id="prev" aria-label="Previous product">‹ Prev</button>
+        <span class="meta" id="meta">Loading…</span>
+        <button class="btn sm" id="next" aria-label="Next product">Next ›</button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+    </div>
+    <p class="note">Printing: open the PDF, set paper size to 3″×2″ (landscape) and scale to 100% / Actual size. Turn off “fit to page”.</p>
+  </section>
+
+  <section class="panel" id="prodp">
+    <h2>Products</h2>
+    <div class="cat">
+      <p class="note" id="catinfo" style="margin:0 0 6px"></p>
+      <div class="bar" style="margin:0 0 8px"><label class="btn sm" style="display:inline-flex;align-items:center">Update catalog from CSV<input type="file" id="catfile" accept=".csv,.tsv,.txt" hidden></label><button class="btn sm" id="catreset" hidden>Use built-in list</button></div>
+      <div class="note" id="syncmsg" role="status" style="margin:0 0 8px"></div>
+      <input type="text" id="q" placeholder="Search SKU, name or MPN…" autocomplete="off" aria-label="Search catalog">
+      <div class="row2" style="margin-top:6px">
+        <select id="bf" aria-label="Brand filter"><option value="">All brands</option></select>
+        <div><label class="chk" style="font-size:14px;margin:4px 0"><input type="checkbox" id="instock">In stock</label><label class="chk" style="font-size:14px;margin:4px 0"><input type="checkbox" id="actv" checked>Active only</label></div>
+      </div>
+      <div class="list" id="cl" style="max-height:300px;margin-top:4px"></div>
+    </div>
+    <details style="margin-top:10px"><summary>Paste a list instead</summary>
+    <label class="f" for="paste">Paste rows from Sellercloud or a spreadsheet (header row helps)</label>
+    <textarea id="paste" placeholder="SKU	Name	UPC	MPN	Brand	Notes	Qty"></textarea>
+    <div class="bar">
+      <button class="btn sm go" id="add">Add rows</button>
+      <button class="btn sm" id="replace">Replace list</button>
+      <label class="btn sm" style="display:inline-flex;align-items:center">Load CSV<input type="file" id="file" accept=".csv,.tsv,.txt" hidden></label>
+    </div>
+    <p class="note">Recognized columns: SKU / ProductID, Name / ProductName / Title, UPC, MPN / ManufacturerSKU, Brand, Notes / Fitment, Qty, Price. No header? Columns are read as SKU, Name, UPC.</p>
+    </details>
+    <h2 style="margin-top:16px">To print</h2>
+    <div class="bar" style="justify-content:space-between;align-items:center">
+      <span class="note" id="count" style="margin:0"></span>
+      <span style="display:flex;gap:6px"><button class="btn sm" id="all">All</button><button class="btn sm" id="none">None</button><button class="btn sm" id="clear">Clear</button></span>
+    </div>
+    <div class="list" id="list"></div>
+    <details id="edw" open>
+      <summary>Edit selected product</summary>
+      <label class="f" for="e_name">Name</label><input type="text" id="e_name" data-k="name">
+      <div class="row2">
+        <div><label class="f" for="e_sku">SKU</label><input type="text" id="e_sku" data-k="sku"></div>
+        <div><label class="f" for="e_upc">UPC</label><input type="text" id="e_upc" data-k="upc"></div>
+      </div>
+      <div class="row2">
+        <div><label class="f" for="e_mpn">MPN</label><input type="text" id="e_mpn" data-k="mpn"></div>
+        <div><label class="f" for="e_brand">Brand</label><input type="text" id="e_brand" data-k="brand"></div>
+      </div>
+      <label class="f" for="e_notes">Notes / fitment</label><input type="text" id="e_notes" data-k="notes">
+      <label class="f" for="e_price">Price</label><input type="text" id="e_price" data-k="price">
+      <button class="btn sm" id="del" style="margin-top:10px">Remove this product</button>
+    </details>
+  </section>
+
+  <section class="panel" id="tpl">
+    <h2>Template</h2>
+    <div class="presets">
+      <button class="btn sm" data-p="standard">Standard</button>
+      <button class="btn sm" data-p="bigsku">Big SKU</button>
+      <button class="btn sm" data-p="bin">Shelf / bin</button>
+    </div>
+    <details open><summary>Header</summary>
+      <label class="chk"><input type="checkbox" data-s="showHeader">Show header</label>
+      <label class="f" for="s_brand">Brand text</label><input type="text" id="s_brand" data-s="brandText">
+      <label class="chk"><input type="checkbox" data-s="useProdBrand">Use each product’s brand when present</label>
+      <label class="f" for="s_tag">Right-side tag</label><input type="text" id="s_tag" data-s="tag" placeholder="e.g. MADE IN USA">
+      <label class="f">Logo (PNG/JPG, replaces brand text)</label>
+      <div class="bar" style="margin:0"><label class="btn sm" style="display:inline-flex;align-items:center">Upload logo<input type="file" id="logo" accept="image/png,image/jpeg" hidden></label><button class="btn sm" id="nologo">Remove</button></div>
+      <label class="f">Header size <span class="rv" id="v_headerSize"></span></label><input type="range" min="6" max="16" step="0.5" data-s="headerSize">
+      <label class="chk"><input type="checkbox" data-s="rule">Divider line</label>
+    </details>
+    <details open><summary>Text</summary>
+      <label class="f">Name size <span class="rv" id="v_nameSize"></span></label><input type="range" min="6" max="18" step="0.5" data-s="nameSize">
+      <label class="f">Name max lines <span class="rv" id="v_nameLines"></span></label><input type="range" min="1" max="4" step="1" data-s="nameLines">
+      <label class="chk"><input type="checkbox" data-s="showMpn">Show MPN (“PN:”)</label>
+      <label class="chk"><input type="checkbox" data-s="showNotes">Show notes / fitment</label>
+      <label class="chk"><input type="checkbox" data-s="showSku">Show SKU</label>
+      <label class="f">SKU size <span class="rv" id="v_skuSize"></span></label><input type="range" min="8" max="30" step="1" data-s="skuSize">
+      <label class="f" for="s_right">Next to SKU</label>
+      <select id="s_right" data-s="right"><option value="none">Nothing</option><option value="price">Price</option><option value="upc">UPC</option></select>
+    </details>
+    <details open><summary>Barcode</summary>
+      <label class="f" for="s_bc">Encode</label>
+      <select id="s_bc" data-s="bc"><option value="sku">SKU (Code 128)</option><option value="upc">UPC (UPC-A if valid)</option><option value="mpn">MPN (Code 128)</option><option value="none">No barcode</option></select>
+      <label class="f">Height <span class="rv" id="v_barH"></span></label><input type="range" min="14" max="60" step="1" data-s="barH">
+      <label class="chk"><input type="checkbox" data-s="hr">Print value under barcode</label>
+      <label class="f" for="s_dpi">Printer resolution (snaps bars to printer dots)</label>
+      <select id="s_dpi" data-s="dpi"><option value="203">203 dpi (Rollo, Zebra, most thermal)</option><option value="300">300 dpi (DYMO, Zebra 300)</option><option value="0">Don’t snap</option></select>
+    </details>
+    <details><summary>Page</summary>
+      <label class="f">Margin <span class="rv" id="v_margin"></span></label><input type="range" min="3" max="18" step="1" data-s="margin">
+      <label class="chk"><input type="checkbox" data-s="border">Draw border (for test prints)</label>
+    </details>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const W=216,H=144; // 3in x 2in in points
+const PRESETS={
+  standard:{showHeader:true,headerSize:9,rule:true,nameSize:11,nameLines:2,showMpn:true,showNotes:true,showSku:true,skuSize:15,right:'none',bc:'sku',barH:30,hr:false,margin:9},
+  bigsku:{showHeader:true,headerSize:8,rule:true,nameSize:9,nameLines:2,showMpn:false,showNotes:false,showSku:true,skuSize:24,right:'none',bc:'sku',barH:28,hr:false,margin:9},
+  bin:{showHeader:false,headerSize:8,rule:false,nameSize:10,nameLines:2,showMpn:true,showNotes:false,showSku:true,skuSize:26,right:'none',bc:'sku',barH:34,hr:false,margin:8}
+};
+const DEF=Object.assign({brandText:'UTV RACE SHOP',useProdBrand:true,tag:'',logo:'',dpi:'203',border:false},PRESETS.standard);
+let EMBED=[];
+const SAMPLE=[
+  {sku:'SHIFT-MAVR-RRK',name:'SHIFT Performance Labs Rear Radiator Kit – Can-Am Maverick R',upc:'',mpn:'SPL-RRK-01',brand:'SHIFT Performance Labs',notes:'Fits 2024+ Can-Am Maverick R',price:'',qty:1,on:true},
+  {sku:'SAMPLE-1002',name:'Sample product with a longer name to show how wrapping and auto-shrink behave on the label',upc:'850012345671',mpn:'MPN-1002',brand:'',notes:'Sample row – replace with your list',price:'$49.99',qty:2,on:true}
+];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let CAT=EMBED,catMeta={src:'built',at:'',loading:true};
+try{const c=JSON.parse(localStorage.getItem('lbl.catcsv')||'null');if(c&&c.items&&c.items.length){CAT=c.items;catMeta={src:'csv',at:c.at,file:c.file}}}catch(e){}
+let S=Object.assign({},DEF,store.get('lbl.settings',{}));
+let rows=store.get('lbl.rows2',null)||[];
+let cur=0;
+const save=()=>{store.set('lbl.settings',S);store.set('lbl.rows2',rows)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- measuring (same metrics for preview and PDF) ---------- */
+let mdoc=null;const cv=document.createElement('canvas').getContext('2d');
+function tw(str,size,bold){
+  if(mdoc){mdoc.setFont('helvetica',bold?'bold':'normal');return mdoc.getStringUnitWidth(str)*size}
+  cv.font=(bold?'bold ':'')+size+'px Helvetica, Arial, sans-serif';return cv.measureText(str).width;
+}
+function wrap(str,size,bold,maxW){
+  const words=String(str).split(/\s+/).filter(Boolean),lines=[];let line='';
+  for(const w of words){const t=line?line+' '+w:w;if(tw(t,size,bold)<=maxW||!line){line=t}else{lines.push(line);line=w}}
+  if(line)lines.push(line);
+  return lines.map(l=>{if(tw(l,size,bold)<=maxW)return l;let s=l;while(s.length>1&&tw(s+'…',size,bold)>maxW)s=s.slice(0,-1);return s+'…'});
+}
+function clip(lines,n,size,bold,maxW){
+  if(lines.length<=n)return lines;const out=lines.slice(0,n);let s=out[n-1];
+  while(s.length>1&&tw(s+'…',size,bold)>maxW)s=s.slice(0,-1);out[n-1]=s.replace(/\s+$/,'')+'…';return out;
+}
+function fit(str,size,bold,maxW){while(size>5&&tw(str,size,bold)>maxW)size-=0.5;return size}
+
+/* ---------- barcodes ---------- */
+const C128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
+function code128(txt){
+  // returns array of module widths starting with a bar; null if unencodable
+  let codes;
+  if(/^\d+$/.test(txt)&&txt.length%2===0&&txt.length>=4){codes=[105];for(let i=0;i<txt.length;i+=2)codes.push(+txt.substr(i,2))}
+  else{codes=[104];for(const ch of txt){const c=ch.charCodeAt(0);if(c<32||c>126)return null;codes.push(c-32)}}
+  let sum=codes[0];for(let i=1;i<codes.length;i++)sum+=codes[i]*i;codes.push(sum%103,106);
+  return codes.map(c=>C128[c]).join('').split('').map(Number);
+}
+const UPCL=['3211','2221','2122','1411','1132','1231','1114','1312','1213','3112'];
+function upcCheck(d11){let o=0,e=0;for(let i=0;i<11;i++)(i%2?e+=+d11[i]:o+=+d11[i]);return (10-((o*3+e)%10))%10}
+function upca(v){
+  v=String(v).replace(/\D/g,'');if(v.length===11)v+=upcCheck(v);
+  if(v.length!==12||upcCheck(v.slice(0,11))!==+v[11])return null;
+  let m=[1,1,1];for(let i=0;i<6;i++)m.push(...UPCL[v[i]].split('').map(Number));
+  m.push(1,1,1,1,1);for(let i=6;i<12;i++)m.push(...UPCL[v[i]].split('').map(Number));m.push(1,1,1);
+  // left half starts with a space after guard; normalise to bar-first runs
+  return {mods:m,startsBar:true,v};
+}
+function barcodeFor(p){
+  if(S.bc==='none')return null;
+  const val=String((S.bc==='upc'?p.upc:S.bc==='mpn'?p.mpn:p.sku)||'').trim();if(!val)return null;
+  if(S.bc==='upc'){const u=upca(val);if(u)return {runs:u.mods,text:u.v,quiet:9}}
+  const r=code128(val);return r?{runs:r,text:val,quiet:10}:null;
+}
+
+/* ---------- layout: one list of primitives for both renderers ---------- */
+function layout(p){
+  const m=+S.margin,cw=W-2*m,it=[];let y=m;
+  if(S.border)it.push({t:'box',x:0.75,y:0.75,w:W-1.5,h:H-1.5});
+  if(S.showHeader){
+    const hs=+S.headerSize;let tagW=0;
+    if(S.tag){const ts=Math.min(7,hs);tagW=tw(S.tag,ts,true)+6;it.push({t:'text',x:W-m,y:y+hs*0.78,s:ts,b:true,a:'right',str:S.tag})}
+    if(S.logo&&logoDims){const bh=hs+3,bw=Math.min(cw-tagW,bh*logoDims.r);const h2=Math.min(bh,bw/logoDims.r);it.push({t:'img',x:m,y:y+(bh-h2)/2-1,w:h2*logoDims.r,h:h2});y+=bh}
+    else{const bt=(S.useProdBrand&&p.brand)?p.brand:S.brandText;if(bt){const s=fit(bt.toUpperCase(),hs,true,cw-tagW);it.push({t:'text',x:m,y:y+hs*0.78,s,b:true,a:'left',str:bt.toUpperCase()})}y+=hs}
+    y+=2.5;if(S.rule){it.push({t:'rect',x:m,y,w:cw,h:0.8});y+=4}else y+=1.5;
+  }
+  // bottom-up: barcode, then SKU line
+  let bot=H-m;const bc=barcodeFor(p);
+  if(bc){
+    const total=bc.runs.reduce((a,b)=>a+b,0)+bc.quiet*2;let mw=cw/total;const dpi=+S.dpi;
+    if(dpi){const dot=72/dpi;mw=Math.max(dot,Math.floor(mw/dot)*dot)}
+    const bw=(total-bc.quiet*2)*mw;if(total*mw>cw+0.01)it.warn='Barcode value is too long for a 3″ label — bars will be cramped or clipped';let x=m+(cw-bw)/2;
+    if(S.hr){it.push({t:'text',x:W/2,y:bot-0.5,s:6.5,b:false,a:'center',str:bc.text});bot-=8}
+    const bh=+S.barH,by=bot-bh;let bar=true;
+    for(const r of bc.runs){if(bar)it.push({t:'rect',x,y:by,w:r*mw,h:bh});x+=r*mw;bar=!bar}
+    bot=by-3;
+  }
+  if(S.showSku&&p.sku){
+    let rt=S.right==='price'?p.price:S.right==='upc'?p.upc:'';rt=rt?String(rt):'';
+    const rs=Math.min(10,+S.skuSize*0.6),rw=rt?tw(rt,rs,true)+8:0;
+    const s=fit(String(p.sku),+S.skuSize,true,cw-rw);
+    it.push({t:'text',x:m,y:bot-s*0.12,s,b:true,a:'left',str:String(p.sku)});
+    if(rt)it.push({t:'text',x:W-m,y:bot-s*0.12,s:rs,b:true,a:'right',str:rt});
+    bot-=s*0.86+3;
+  }
+  // middle: name + details, shrink to fit
+  const det=[];if(S.showMpn&&p.mpn)det.push('PN: '+p.mpn);if(S.showNotes&&p.notes)det.push(p.notes);
+  const avail=bot-y;let ns=+S.nameSize,ds=7,nl,dl;
+  for(let k=0;k<40;k++){
+    nl=p.name?clip(wrap(p.name,ns,true,cw),+S.nameLines,ns,true,cw):[];
+    dl=[];for(const d of det)dl.push(...clip(wrap(d,ds,false,cw),2,ds,false,cw));
+    const need=nl.length*ns*1.12+(dl.length?2+dl.length*ds*1.2:0);
+    if(need<=avail)break;
+    if(ns>7)ns-=0.5;else if(ds>5.5)ds-=0.5;else if(det.length)det.pop();
+    else{nl=nl.slice(0,Math.max(1,Math.floor(avail/(ns*1.12))));break}
+  }
+  let ty=y;for(const l of nl){ty+=ns*0.9;it.push({t:'text',x:m,y:ty,s:ns,b:true,a:'left',str:l});ty+=ns*0.22}
+  if(dl.length){ty+=2;for(const l of dl){ty+=ds;it.push({t:'text',x:m,y:ty,s:ds,b:false,a:'left',str:l});ty+=ds*0.2}}
+  if(!bc&&S.bc!=='none')it.warn='No barcode: '+(S.bc.toUpperCase())+' is empty or can’t be encoded';
+  return it;
+}
+
+/* ---------- renderers ---------- */
+function toSVG(it){
+  const anc={left:'start',center:'middle',right:'end'};
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Label preview"><rect width="${W}" height="${H}" fill="#fff"/>`+it.map(o=>
+    o.t==='rect'?`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="#000"/>`:
+    o.t==='box'?`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="none" stroke="#000" stroke-width="0.75"/>`:
+    o.t==='img'?`<image href="${esc(S.logo)}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" preserveAspectRatio="xMinYMid meet"/>`:
+    `<text x="${o.x}" y="${o.y}" font-family="Helvetica, Arial, sans-serif" font-size="${o.s}" font-weight="${o.b?700:400}" text-anchor="${anc[o.a]}" fill="#000">${esc(o.str)}</text>`
+  ).join('')+'</svg>';
+}
+function drawPDF(doc,it){
+  doc.setFillColor(0,0,0);doc.setTextColor(0,0,0);
+  for(const o of it){
+    if(o.t==='rect')doc.rect(o.x,o.y,o.w,o.h,'F');
+    else if(o.t==='box'){doc.setLineWidth(0.75);doc.rect(o.x,o.y,o.w,o.h,'S')}
+    else if(o.t==='img'){try{doc.addImage(S.logo,/png/i.test(S.logo.slice(0,30))?'PNG':'JPEG',o.x,o.y,o.w,o.h)}catch(e){}}
+    else{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s);doc.text(o.str,o.x,o.y,{align:o.a})}
+  }
+}
+
+/* ---------- UI ---------- */
+let logoDims=null;
+function loadLogo(){logoDims=null;if(!S.logo){render();return}const im=new Image();im.onload=()=>{logoDims={r:im.width/im.height};render()};im.onerror=()=>{S.logo='';save();render()};im.src=S.logo}
+function selected(){return rows.filter(r=>r.on&&(+r.qty||0)>0)}
+function render(){
+  if(cur>=rows.length)cur=Math.max(0,rows.length-1);
+  const p=rows[cur];
+  if(!p){$('lab').innerHTML=toSVG([]);$('meta').textContent='No products yet';$('msg').textContent='';}
+  else{const it=layout(p);$('lab').innerHTML=toSVG(it);$('meta').textContent=`${cur+1} of ${rows.length} · ${p.sku||'(no SKU)'}`;$('msg').textContent=it.warn||''}
+  const sel=selected(),n=sel.reduce((a,r)=>a+(+r.qty||0),0);
+  $('count').textContent=`${rows.length} products · ${n} label${n===1?'':'s'} to print`;
+  $('dl').textContent=n?`Download PDF (${n})`:'Download PDF';$('dl').disabled=!n;$('openpdf').disabled=!n;
+  $('list').innerHTML=rows.length?rows.map((r,i)=>`<div class="it${i===cur?' on':''}" data-i="${i}"><input type="checkbox" aria-label="Print ${esc(r.sku)}" data-c="${i}" ${r.on?'checked':''}><div><b>${esc(r.sku||'(no SKU)')}</b><span>${esc(r.name||'')}</span></div><input type="number" min="0" max="999" aria-label="Copies" data-q="${i}" value="${+r.qty||0}"></div>`).join(''):'<div class="empty">Paste rows above to start.</div>';
+  for(const el of document.querySelectorAll('#edw [data-k]')){if(document.activeElement!==el)el.value=p?(p[el.dataset.k]??''):'';el.disabled=!p}
+  renderCat();
+  $('prev').disabled=cur<=0;$('next').disabled=cur>=rows.length-1;
+}
+function syncControls(){
+  for(const el of document.querySelectorAll('[data-s]')){const k=el.dataset.s;if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k]??'';const v=$('v_'+k);if(v)v.textContent=S[k]+' pt'}
+  const v=$('v_nameLines');if(v)v.textContent=S.nameLines;
+}
+document.querySelectorAll('[data-s]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.s;S[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;syncControls();save();render()}));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{Object.assign(S,PRESETS[b.dataset.p]);syncControls();save();render()}));
+document.querySelectorAll('#edw [data-k]').forEach(el=>el.addEventListener('input',()=>{const p=rows[cur];if(!p)return;p[el.dataset.k]=el.value;save();render()}));
+$('list').addEventListener('click',e=>{if(e.target.matches('input'))return;const d=e.target.closest('[data-i]');if(d){cur=+d.dataset.i;render()}});
+$('list').addEventListener('change',e=>{const t=e.target;if(t.dataset.c!=null)rows[+t.dataset.c].on=t.checked;if(t.dataset.q!=null)rows[+t.dataset.q].qty=Math.max(0,parseInt(t.value)||0);save();render()});
+$('prev').onclick=()=>{if(cur>0){cur--;render()}};$('next').onclick=()=>{if(cur<rows.length-1){cur++;render()}};
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
+$('all').onclick=()=>{rows.forEach(r=>r.on=true);save();render()};$('none').onclick=()=>{rows.forEach(r=>r.on=false);save();render()};
+$('clear').onclick=()=>{if($('clear').dataset.arm){rows=[];cur=0;delete $('clear').dataset.arm;$('clear').textContent='Clear';save();render()}else{$('clear').dataset.arm=1;$('clear').textContent='Sure? Clear';setTimeout(()=>{delete $('clear').dataset.arm;$('clear').textContent='Clear'},3000)}};
+$('del').onclick=()=>{rows.splice(cur,1);save();render()};
+
+
+/* ---------- catalog picker ---------- */
+let bfFilled=0;
+function fillBrands(){const bs=[...new Set(CAT.map(c=>c.brand).filter(Boolean))].sort((x,y)=>x.localeCompare(y));const keep=$('bf').value;
+  $('bf').innerHTML='<option value="">All brands ('+bs.length+')</option>'+bs.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join('');$('bf').value=bs.includes(keep)?keep:'';bfFilled=CAT.length}
+function catInfo(){$('catinfo').textContent=catMeta.src==='csv'?`${CAT.length.toLocaleString()} products · from ${catMeta.file||'CSV'} (${new Date(catMeta.at).toLocaleDateString()})`:(catMeta.loading?'Loading catalog…':`${CAT.length.toLocaleString()} UTV Race Shop products · updated ${catMeta.at?new Date(catMeta.at).toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'}):''}`);$('catreset').hidden=catMeta.src!=='csv'}
+function renderCat(){
+  if(bfFilled!==CAT.length)fillBrands();
+  const q=$('q').value.trim().toLowerCase(),ins=$('instock').checked,act=$('actv').checked,bf=$('bf').value,have=new Set(rows.map(r=>r.sku));
+  const terms=q.split(/\s+/).filter(Boolean);
+  const hits=[];for(const c of CAT){if(ins&&!(c.oh>0))continue;if(act&&c.act===0)continue;if(bf&&c.brand!==bf)continue;
+    if(terms.length){const h=(c.sku+' '+c.name+' '+(c.mpn||'')).toLowerCase();if(!terms.every(t=>h.includes(t)))continue}
+    hits.push(c);if(hits.length>=200)break}
+  $('cl').innerHTML=hits.length?hits.map(c=>`<div class="ci"><div><b>${esc(c.sku)}</b><span>${esc(c.name)}${c.oh>0?' · '+c.oh+' on hand':''}${c.act===0?' · inactive':''}</span></div><button class="btn${have.has(c.sku)?' added':''}" data-add="${esc(c.sku)}">${have.has(c.sku)?'Added':'+ Add'}</button></div>`).join('')+(hits.length>=200?'<div class="empty">Showing first 200 — refine your search.</div>':''):'<div class="empty">No match.</div>';
+  catInfo();
+}
+$('q').addEventListener('input',renderCat);$('instock').addEventListener('change',renderCat);$('actv').addEventListener('change',renderCat);$('bf').addEventListener('change',renderCat);
+$('cl').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const sku=b.dataset.add;
+  const i=rows.findIndex(r=>r.sku===sku);if(i>=0){rows[i].qty=(+rows[i].qty||0)+1;rows[i].on=true;cur=i}
+  else{const c=CAT.find(c=>c.sku===sku);rows.push({sku:c.sku,name:c.name,upc:c.upc,mpn:c.mpn,brand:c.brand,notes:'',price:c.price,qty:1,on:true});cur=rows.length-1}
+  save();render()});
+
+/* ---------- catalog update from a Sellercloud CSV export ---------- */
+$('catfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{
+  const r=parse(t).map(x=>({sku:x.sku,name:x.name,brand:x.brand,price:x.price&&!/^\$/.test(x.price)&&!isNaN(+x.price)?('$'+(+x.price).toFixed(2)):x.price,mpn:x.mpn,upc:x.upc,oh:+x.oh||0,act:x.act}));
+  const seen=new Set(),items=r.filter(c=>c.sku&&!seen.has(c.sku)&&seen.add(c.sku));
+  if(!items.length){$('syncmsg').textContent='No products found in that file — it needs a SKU / ProductID column.';return}
+  CAT=items.sort((a,b)=>a.sku.localeCompare(b.sku));catMeta={src:'csv',at:Date.now(),file:f.name};
+  try{localStorage.setItem('lbl.catcsv',JSON.stringify({at:catMeta.at,file:f.name,items:CAT}))}catch(err){}
+  $('syncmsg').textContent=`Catalog updated — ${CAT.length.toLocaleString()} products.`;bfFilled=-1;renderCat()});e.target.value=''};
+$('catreset').onclick=()=>{try{localStorage.removeItem('lbl.catcsv')}catch(e){}CAT=EMBED;catMeta={src:'built',at:builtAt};bfFilled=-1;$('syncmsg').textContent='Back to the built-in list.';renderCat()};
+/* ---------- parsing ---------- */
+const ALIAS={sku:['sku','productid','product id','item','item #','itemno','part #','partnumber','part number','id'],name:['name','productname','product name','title','description','item name','product'],upc:['upc','barcode','gtin','ean','upc code'],mpn:['mpn','manufacturersku','manufacturer sku','mfg part','mfr part','mfg #','vendorsku','vendor sku'],brand:['brand','brandname','brand name','manufacturer','vendor'],notes:['notes','fitment','note','fits','long description'],qty:['qty','quantity','copies','labels','count'],price:['price','siteprice','site price','retail','msrp'],oh:['physicalqty','physical qty','on hand','onhand','qty on hand','physical'],act:['activestatus','active status','active','status']};
+function splitLine(line,d){if(d==='\t')return line.split('\t');const out=[];let q=false,c='';for(let i=0;i<line.length;i++){const ch=line[i];if(q){if(ch==='"'&&line[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===d){out.push(c);c=''}else c+=ch}out.push(c);return out.map(s=>s.trim())}
+function parse(text){
+  const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());if(!lines.length)return[];
+  const d=lines[0].includes('\t')?'\t':',';const head=splitLine(lines[0],d).map(h=>h.toLowerCase().replace(/[_]/g,' ').trim());
+  const map={};head.forEach((h,i)=>{for(const k in ALIAS)if(map[k]==null&&(ALIAS[k].includes(h)||ALIAS[k].includes(h.replace(/\s/g,''))))map[k]=i});
+  let body=lines;if(map.sku!=null||map.name!=null)body=lines.slice(1);else{map.sku=0;map.name=1;map.upc=2}
+  return body.map(l=>{const c=splitLine(l,d),g=k=>map[k]!=null?(c[map[k]]||''):'';const q=parseInt(g('qty'));
+    return {sku:g('sku'),name:g('name'),upc:g('upc'),mpn:g('mpn'),brand:g('brand'),notes:g('notes'),price:g('price'),oh:parseInt(g('oh'))||0,act:/^(inactive|0|false|no)$/i.test(g('act').trim())?0:1,qty:q>0?q:1,on:true}}).filter(r=>r.sku||r.name);
+}
+function ingest(text,replace){const r=parse(text);if(!r.length){$('msg').textContent='Nothing recognized in that paste.';return}
+  if(replace){rows=r;cur=0}else{cur=rows.length;rows.push(...r)}$('paste').value='';save();render();$('msg').textContent=`Added ${r.length} product${r.length===1?'':'s'}.`}
+$('add').onclick=()=>ingest($('paste').value,false);$('replace').onclick=()=>ingest($('paste').value,true);
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>ingest(t,false));e.target.value=''};
+$('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{S.logo=rd.result;save();loadLogo()};rd.readAsDataURL(f);e.target.value=''};
+$('nologo').onclick=()=>{S.logo='';save();loadLogo()};
+
+/* ---------- PDF export ---------- */
+$('dl').onclick=async()=>{
+  if(!window.jspdf){$('msg').textContent='PDF engine didn’t load — check your connection and reload.';return}
+  const sel=selected();if(!sel.length)return;
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:[W,H],orientation:'landscape',compress:true});
+  let first=true;for(const p of sel)for(let k=0;k<(+p.qty||0);k++){if(!first)doc.addPage([W,H],'landscape');first=false;drawPDF(doc,layout(p))}
+  const d=new Date(),fn=`labels-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.pdf`;
+  const blob=doc.output('blob');
+  const u=URL.createObjectURL(blob);
+  if(window.__openPdf){window.__openPdf=false;const w=window.open(u,'_blank');if(!w){$('msg').textContent='Pop-up blocked — use Download PDF instead.'}}
+  else{const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove()}
+  setTimeout(()=>URL.revokeObjectURL(u),60000);
+};
+
+$('openpdf').onclick=()=>{window.__openPdf=true;$('dl').click()};
+if(window.jspdf){mdoc=new window.jspdf.jsPDF({unit:'pt',format:[W,H],orientation:'landscape'})}
+
+let builtAt='';
+fetch('catalog.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{EMBED=j.items||[];builtAt=j.updated||'';
+  if(catMeta.src!=='csv'){CAT=EMBED;catMeta={src:'built',at:builtAt}}bfFilled=-1;
+  renderCat()}).catch(()=>{catMeta={src:'built',at:''};$('syncmsg').textContent='Couldn’t load the product catalog — reload the page.';renderCat()});
+syncControls();loadLogo();render();
+window.__test={layout,code128,upca,parse,setRows:r=>{rows=r;render()},S};
+}
+</script>
+</body>
+</html>
