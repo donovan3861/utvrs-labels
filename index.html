@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3×2 Label Maker</title>
+<title>Label Maker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +29,7 @@ header p{margin:2px 0 0;color:#a9abb1;font-size:14px}
 main{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr) minmax(0,300px);gap:16px;padding:16px max(3vw,14px);max-width:1500px;margin:0 auto}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
 .stage{background:var(--bench);border-radius:12px;padding:clamp(18px,3vw,40px);display:flex;flex-direction:column;align-items:center;gap:14px;color:#cfd0d4}
-.label{width:100%;max-width:620px;aspect-ratio:3/2;background:#fff;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}
+.label{width:100%;max-width:620px;aspect-ratio:var(--ar,3/2);background:#fff;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}
 .label svg{display:block;width:100%;height:100%}
 .meta{font-size:14px;text-align:center}
 .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
@@ -66,7 +66,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 </head>
 <body>
 <header>
-  <div><h1>3×2 Label Maker</h1><p>Search the UTV Race Shop catalog (or paste a list), set the template once, download a print-ready PDF (one 3″×2″ label per page).</p></div>
+  <div><h1>Label Maker</h1><p>Search the UTV Race Shop catalog (or paste a list), set the template once, download a print-ready PDF (one label per page, sized to your labels).</p></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="openpdf">Open to print</button><button class="btn go" id="dl">Download PDF</button></div>
 </header>
 <main>
@@ -80,7 +80,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
       </div>
       <div class="msg" id="msg" role="status"></div>
     </div>
-    <p class="note">Printing: open the PDF, set paper size to 3″×2″ (landscape) and scale to 100% / Actual size. Turn off “fit to page”.</p>
+    <p class="note" id="printnote"></p>
   </section>
 
   <section class="panel" id="prodp">
@@ -131,6 +131,13 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 
   <section class="panel" id="tpl">
     <h2>Template</h2>
+    <label class="f" for="size" style="margin-top:0">Label size</label>
+    <select id="size"><option value="3x2">3″ × 2″</option><option value="2.25x1.25">2.25″ × 1.25″</option><option value="custom">Custom…</option></select>
+    <div class="row2" id="customsz" hidden>
+      <div><label class="f" for="cw">Width (in)</label><input type="number" id="cw" min="1" max="4.1" step="0.05" inputmode="decimal"></div>
+      <div><label class="f" for="ch">Height (in)</label><input type="number" id="ch" min="0.75" max="6" step="0.05" inputmode="decimal"></div>
+    </div>
+    <p class="note" style="margin:6px 0 10px">Each size keeps its own template settings.</p>
     <div class="presets">
       <button class="btn sm" data-p="standard">Standard</button>
       <button class="btn sm" data-p="bigsku">Big SKU</button>
@@ -143,29 +150,29 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
       <label class="f" for="s_tag">Right-side tag</label><input type="text" id="s_tag" data-s="tag" placeholder="e.g. MADE IN USA">
       <label class="f">Logo (PNG/JPG, replaces brand text)</label>
       <div class="bar" style="margin:0"><label class="btn sm" style="display:inline-flex;align-items:center">Upload logo<input type="file" id="logo" accept="image/png,image/jpeg" hidden></label><button class="btn sm" id="nologo">Remove</button></div>
-      <label class="f">Header size <span class="rv" id="v_headerSize"></span></label><input type="range" min="6" max="16" step="0.5" data-s="headerSize">
+      <label class="f">Header size <span class="rv" id="v_headerSize"></span></label><input type="range" min="5" max="16" step="0.5" data-s="headerSize">
       <label class="chk"><input type="checkbox" data-s="rule">Divider line</label>
     </details>
     <details open><summary>Text</summary>
-      <label class="f">Name size <span class="rv" id="v_nameSize"></span></label><input type="range" min="6" max="18" step="0.5" data-s="nameSize">
+      <label class="f">Name size <span class="rv" id="v_nameSize"></span></label><input type="range" min="5" max="18" step="0.5" data-s="nameSize">
       <label class="f">Name max lines <span class="rv" id="v_nameLines"></span></label><input type="range" min="1" max="4" step="1" data-s="nameLines">
       <label class="chk"><input type="checkbox" data-s="showMpn">Show MPN (“PN:”)</label>
       <label class="chk"><input type="checkbox" data-s="showNotes">Show notes / fitment</label>
       <label class="chk"><input type="checkbox" data-s="showSku">Show SKU</label>
-      <label class="f">SKU size <span class="rv" id="v_skuSize"></span></label><input type="range" min="8" max="30" step="1" data-s="skuSize">
+      <label class="f">SKU size <span class="rv" id="v_skuSize"></span></label><input type="range" min="6" max="30" step="1" data-s="skuSize">
       <label class="f" for="s_right">Next to SKU</label>
       <select id="s_right" data-s="right"><option value="none">Nothing</option><option value="price">Price</option><option value="upc">UPC</option></select>
     </details>
     <details open><summary>Barcode</summary>
       <label class="f" for="s_bc">Encode</label>
       <select id="s_bc" data-s="bc"><option value="sku">SKU (Code 128)</option><option value="upc">UPC (UPC-A if valid)</option><option value="mpn">MPN (Code 128)</option><option value="none">No barcode</option></select>
-      <label class="f">Height <span class="rv" id="v_barH"></span></label><input type="range" min="14" max="60" step="1" data-s="barH">
+      <label class="f">Height <span class="rv" id="v_barH"></span></label><input type="range" min="10" max="60" step="1" data-s="barH">
       <label class="chk"><input type="checkbox" data-s="hr">Print value under barcode</label>
       <label class="f" for="s_dpi">Printer resolution (snaps bars to printer dots)</label>
       <select id="s_dpi" data-s="dpi"><option value="203">203 dpi (Rollo, Zebra, most thermal)</option><option value="300">300 dpi (DYMO, Zebra 300)</option><option value="0">Don’t snap</option></select>
     </details>
     <details><summary>Page</summary>
-      <label class="f">Margin <span class="rv" id="v_margin"></span></label><input type="range" min="3" max="18" step="1" data-s="margin">
+      <label class="f">Margin <span class="rv" id="v_margin"></span></label><input type="range" min="2" max="18" step="1" data-s="margin">
       <label class="chk"><input type="checkbox" data-s="border">Draw border (for test prints)</label>
     </details>
   </section>
@@ -174,13 +181,25 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const W=216,H=144; // 3in x 2in in points
+let W=216,H=144; // label size in points (72 per inch); set by applySize()
 const PRESETS={
   standard:{showHeader:true,headerSize:9,rule:true,nameSize:11,nameLines:2,showMpn:true,showNotes:true,showSku:true,skuSize:15,right:'none',bc:'sku',barH:30,hr:false,margin:9},
   bigsku:{showHeader:true,headerSize:8,rule:true,nameSize:9,nameLines:2,showMpn:false,showNotes:false,showSku:true,skuSize:24,right:'none',bc:'sku',barH:28,hr:false,margin:9},
   bin:{showHeader:false,headerSize:8,rule:false,nameSize:10,nameLines:2,showMpn:true,showNotes:false,showSku:true,skuSize:26,right:'none',bc:'sku',barH:34,hr:false,margin:8}
 };
-const DEF=Object.assign({brandText:'UTV RACE SHOP',useProdBrand:true,tag:'',logo:'',dpi:'203',border:false},PRESETS.standard);
+const SMALL={ // tuned for 2.25in x 1.25in
+  standard:{showHeader:true,headerSize:6,rule:true,nameSize:7.5,nameLines:2,showMpn:false,showNotes:false,showSku:true,skuSize:11,right:'none',bc:'sku',barH:18,hr:false,margin:5},
+  bigsku:{showHeader:true,headerSize:5.5,rule:true,nameSize:6.5,nameLines:2,showMpn:false,showNotes:false,showSku:true,skuSize:16,right:'none',bc:'sku',barH:18,hr:false,margin:5},
+  bin:{showHeader:false,headerSize:6,rule:false,nameSize:7,nameLines:2,showMpn:false,showNotes:false,showSku:true,skuSize:18,right:'none',bc:'sku',barH:22,hr:false,margin:5}
+};
+const TPLKEYS=Object.keys(PRESETS.standard);
+function sizeIn(sz){if(sz==='2.25x1.25')return [2.25,1.25];if(sz==='custom')return [Math.min(4.1,Math.max(1,+S.cw||3)),Math.min(6,Math.max(0.75,+S.ch||2))];return [3,2]}
+function presetFor(name,sz){
+  if(sz==='3x2')return {...PRESETS[name]};if(sz==='2.25x1.25')return {...SMALL[name]};
+  const [w,h]=sizeIn(sz),k=Math.min(w/3,h/2),p={...PRESETS[name]};
+  for(const key of ['headerSize','nameSize','skuSize','barH','margin'])p[key]=Math.max(key==='margin'?3:5,Math.round(p[key]*k*2)/2);
+  if(k<0.8){p.showNotes=false;p.showMpn=false}return p}
+const DEF=Object.assign({brandText:'UTV RACE SHOP',useProdBrand:true,tag:'',logo:'',dpi:'203',border:false,size:'3x2',cw:3,ch:2,tpl:{}},PRESETS.standard);
 let EMBED=[];
 const SAMPLE=[
   {sku:'SHIFT-MAVR-RRK',name:'SHIFT Performance Labs Rear Radiator Kit – Can-Am Maverick R',upc:'',mpn:'SPL-RRK-01',brand:'SHIFT Performance Labs',notes:'Fits 2024+ Can-Am Maverick R',price:'',qty:1,on:true},
@@ -190,7 +209,11 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let CAT=EMBED,catMeta={src:'built',at:'',loading:true};
 try{const c=JSON.parse(localStorage.getItem('lbl.catcsv')||'null');if(c&&c.items&&c.items.length){CAT=c.items;catMeta={src:'csv',at:c.at,file:c.file}}}catch(e){}
-let S=Object.assign({},DEF,store.get('lbl.settings',{}));
+let S=Object.assign({},DEF,store.get('lbl.settings',{}));if(!S.tpl)S.tpl={};
+function applySize(){const [w,h]=sizeIn(S.size);W=Math.round(w*72*100)/100;H=Math.round(h*72*100)/100;
+  document.documentElement.style.setProperty('--ar',w+'/'+h);
+  const name=S.size==='custom'?`${w}″ × ${h}″`:$('size').selectedOptions[0].textContent;
+  $('printnote').textContent=`Printing: open the PDF, set paper size to ${name} and scale to 100% / Actual size. Turn off “fit to page”.`}
 let rows=store.get('lbl.rows2',null)||[];
 let cur=0;
 const save=()=>{store.set('lbl.settings',S);store.set('lbl.rows2',rows)};
@@ -257,8 +280,8 @@ function layout(p){
   if(bc){
     const total=bc.runs.reduce((a,b)=>a+b,0)+bc.quiet*2;let mw=cw/total;const dpi=+S.dpi;
     if(dpi){const dot=72/dpi;mw=Math.max(dot,Math.floor(mw/dot)*dot)}
-    const bw=(total-bc.quiet*2)*mw;if(total*mw>cw+0.01)it.warn='Barcode value is too long for a 3″ label — bars will be cramped or clipped';let x=m+(cw-bw)/2;
-    if(S.hr){it.push({t:'text',x:W/2,y:bot-0.5,s:6.5,b:false,a:'center',str:bc.text});bot-=8}
+    const bw=(total-bc.quiet*2)*mw;if(total*mw>cw+0.01)it.warn='Barcode value is too long for this label width — bars will be cramped or clipped';let x=m+(cw-bw)/2;
+    if(S.hr){const hs=H<100?5.5:6.5;it.push({t:'text',x:W/2,y:bot-0.5,s:hs,b:false,a:'center',str:bc.text});bot-=hs+1.5}
     const bh=+S.barH,by=bot-bh;let bar=true;
     for(const r of bc.runs){if(bar)it.push({t:'rect',x,y:by,w:r*mw,h:bh});x+=r*mw;bar=!bar}
     bot=by-3;
@@ -330,7 +353,11 @@ function syncControls(){
   const v=$('v_nameLines');if(v)v.textContent=S.nameLines;
 }
 document.querySelectorAll('[data-s]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.s;S[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;syncControls();save();render()}));
-document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{Object.assign(S,PRESETS[b.dataset.p]);syncControls();save();render()}));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{Object.assign(S,presetFor(b.dataset.p,S.size));syncControls();save();render()}));
+function pickTpl(){const o={};for(const k of TPLKEYS)o[k]=S[k];return o}
+$('size').addEventListener('change',()=>{S.tpl[S.size]=pickTpl();S.size=$('size').value;Object.assign(S,S.tpl[S.size]||presetFor('standard',S.size));
+  $('customsz').hidden=S.size!=='custom';applySize();syncControls();save();render()});
+for(const id of ['cw','ch'])$(id).addEventListener('input',()=>{const v=parseFloat($(id).value);if(!(v>0))return;S[id]=v;applySize();Object.assign(S,presetFor('standard','custom'));syncControls();save();render()});
 document.querySelectorAll('#edw [data-k]').forEach(el=>el.addEventListener('input',()=>{const p=rows[cur];if(!p)return;p[el.dataset.k]=el.value;save();render()}));
 $('list').addEventListener('click',e=>{if(e.target.matches('input'))return;const d=e.target.closest('[data-i]');if(d){cur=+d.dataset.i;render()}});
 $('list').addEventListener('change',e=>{const t=e.target;if(t.dataset.c!=null)rows[+t.dataset.c].on=t.checked;if(t.dataset.q!=null)rows[+t.dataset.q].qty=Math.max(0,parseInt(t.value)||0);save();render()});
@@ -393,9 +420,9 @@ $('nologo').onclick=()=>{S.logo='';save();loadLogo()};
 $('dl').onclick=async()=>{
   if(!window.jspdf){$('msg').textContent='PDF engine didn’t load — check your connection and reload.';return}
   const sel=selected();if(!sel.length)return;
-  const doc=new window.jspdf.jsPDF({unit:'pt',format:[W,H],orientation:'landscape',compress:true});
-  let first=true;for(const p of sel)for(let k=0;k<(+p.qty||0);k++){if(!first)doc.addPage([W,H],'landscape');first=false;drawPDF(doc,layout(p))}
-  const d=new Date(),fn=`labels-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.pdf`;
+  const ori=W>=H?'landscape':'portrait',doc=new window.jspdf.jsPDF({unit:'pt',format:[W,H],orientation:ori,compress:true});
+  let first=true;for(const p of sel)for(let k=0;k<(+p.qty||0);k++){if(!first)doc.addPage([W,H],ori);first=false;drawPDF(doc,layout(p))}
+  const d=new Date(),fn=`labels-${S.size==='custom'?sizeIn('custom').join('x'):S.size}-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.pdf`;
   const blob=doc.output('blob');
   const u=URL.createObjectURL(blob);
   if(window.__openPdf){window.__openPdf=false;const w=window.open(u,'_blank');if(!w){$('msg').textContent='Pop-up blocked — use Download PDF instead.'}}
@@ -410,6 +437,7 @@ let builtAt='';
 fetch('catalog.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{EMBED=j.items||[];builtAt=j.updated||'';
   if(catMeta.src!=='csv'){CAT=EMBED;catMeta={src:'built',at:builtAt}}bfFilled=-1;
   renderCat()}).catch(()=>{catMeta={src:'built',at:''};$('syncmsg').textContent='Couldn’t load the product catalog — reload the page.';renderCat()});
+$('size').value=S.size;$('cw').value=S.cw;$('ch').value=S.ch;$('customsz').hidden=S.size!=='custom';applySize();
 syncControls();loadLogo();render();
 window.__test={layout,code128,upca,parse,setRows:r=>{rows=r;render()},S};
 }
